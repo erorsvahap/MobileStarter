@@ -19,7 +19,7 @@ export default class App extends Component {
 const styles = StyleSheet.create({
     container:{
         flex:1,
-        backgroundColor:'rgb(165, 231, 44)',
+        backgroundColor:'rgb(58, 74, 27)',
         
     },
     
