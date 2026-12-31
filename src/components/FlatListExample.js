@@ -1,96 +1,138 @@
+
 import React, {Component} from 'react';
-import { FlatList, Image, StyleSheet, Text, View,TouchableOpacity,TextInput} from 'react-native';
-import {SafeAreaView} from 'react-native-safe-area-context';
-import data from '../../data'
+import {StyleSheet, View, Text, FlatList, Image, TouchableOpacity, TextInput} from 'react-native';
+
+import axios from 'axios';
 
 export default class FlatListExample extends Component {
-    state={
-        text:'',
-        contacts:data
-    }
-    renderContactsItem =({item,index})=>{
-        return(
-            <TouchableOpacity style={styles.itemContainer}>
-                <Image style={styles.avatar} source={{uri:item.picture}}/>
-                <View style={styles.textContainer}>
-                    <Text style={styles.name}>{item.name}</Text>
-                    <Text >{item.company}</Text>
-                </View>
-            </TouchableOpacity>
+	state = {
+		text: '',
+		contacts: [],
+		allContacts: [],
+		refreshing: false
+	};
 
+	componentDidMount() {
+		this.getContacts();
+	}
 
-        )
-    };
-    searchFilter=text=>{
-        const newData= data.filter(item=>{
-            const listItem =`${item.name.toLowerCase()} ${item.company.toLowerCase()}`
-            return listItem.indexOf(text.toLowerCase())>-1;
-        });
-         this.setState({
-        contacts:newData,
-    })
+	// API üzerinden 30 kullanıcı bilgisi çekilir
+	getContacts = async () => {
+		try {
+			const { data: { results: contacts } } = await axios.get('https://randomuser.me/api/?results=30');
 
-    };
-   
-    renderHeader =()=>{
-        const {text}=this.state
-        return(
-      <View style={styles.searchContainer}>
-          <TextInput 
-          onChangeText={text=>{
-            this.setState({
-                text,
+			this.setState({
+				contacts,
+				allContacts: contacts,
+				refreshing: false
+			});
 
-            });
-            this.searchFilter(text);
-          }}
-          value={text}
-          placeholder="Search..." style={styles.searchInput}/>
-      </View>
-        )
-    };
-   
-    render() {
-  {/*  FlatList, birden fazla veriyi liste halinde ekranda göstermek için kullanıl*/}
-        return (
-        
-           <FlatList 
-           ListHeaderComponent={this.renderHeader()}
-           renderItem={(this.renderContactsItem)}
-           keyExtractor={(item)=>item._id}
-           data={this.state.contacts}/>  
-        
-        );
-    }
+			console.log(contacts);
+		} catch (error) {
+			console.log('API Hatası:', error);
+			this.setState({refreshing: false});
+		}
+	};
+
+	// Ekranı aşağı çekince kullanıcılar yeniden yüklenir
+	onRefresh = () => {
+		this.setState({
+			refreshing: true,
+			text: ''
+		}, () => {
+			this.getContacts();
+		});
+	};
+
+	// Kullanıcıların listede gösterilecek görünümü oluşturulur
+	renderContactsItem = ({item, index}) => {
+		return (
+			<TouchableOpacity style={[styles.itemContainer, {backgroundColor: index % 2 === 1 ? '#fafafa' : ''}]}>
+				<Image
+					style={styles.avatar}
+					source={{uri: item.picture.thumbnail}}
+				/>
+				<View style={styles.textContainer}>
+					<Text style={styles.name}>{item.name.first} {item.name.last}</Text>
+					<Text>{item.location.state}</Text>
+				</View>
+			</TouchableOpacity>
+		)
+	};
+
+	// Kullanıcılar isim ve eyalet bilgisine göre filtrelenir
+	searchFilter = text => {
+		const newData = this.state.allContacts.filter(item => {
+			const listItem = `${item.name.first} ${item.name.last} ${item.location.state}`;
+
+			return listItem.toLowerCase().includes(text.toLowerCase());
+		});
+
+		this.setState({
+			contacts: newData,
+		});
+	};
+
+	// Arama alanı oluşturulur
+	renderHeader = () => {
+		const {text} = this.state;
+		return (
+			<View style={styles.searchContainer}>
+				<TextInput
+					onChangeText={text => {
+						this.setState({
+							text,
+						});
+
+						this.searchFilter(text);
+					}}
+					value={text}
+					placeholder="Search..."
+					style={styles.searchInput}/>
+			</View>
+		)
+	};
+
+	render() {
+		return (
+			<FlatList
+				ListHeaderComponent={this.renderHeader()}
+				renderItem={this.renderContactsItem}
+				keyExtractor={item => item.login.uuid}
+				data={this.state.contacts}
+				refreshing={this.state.refreshing}
+				onRefresh={this.onRefresh}
+			/>
+		);
+	}
 }
+
 const styles = StyleSheet.create({
-
-    searchContainer:{
-        padding:10,
-
-    },
-    searchInput:{
-        fontSize:16,
-        backgroundColor:'rgb(79, 142, 181)',
-        padding:10
-    },
-    itemContainer:{
-        flex:1,
-        flexDirection:'row',
-        paddingVertical:10,
-        borderBottomWidth:1,
-        borderBottomColor:'#eee'
-    },
-    avatar:{
-        width:50,
-        height:50,
-        borderRadius:25,
-        marginHorizontal:10
-    },
-    textContainer:{
-        justifyContent:'space-around'
-    },
-    name:{
-        fontSize:16
-    }
+	itemContainer: {
+		flex: 1,
+		flexDirection: 'row',
+		paddingVertical: 10,
+		borderBottomWidth: 1,
+		borderBottomColor: '#eee'
+	},
+	avatar: {
+		width: 50,
+		height: 50,
+		borderRadius: 25,
+		marginHorizontal: 10
+	},
+	textContainer: {
+		justifyContent: 'space-around'
+	},
+	name: {
+		fontSize: 16
+	},
+	searchContainer: {
+		padding: 10
+	},
+	searchInput: {
+		fontSize: 16,
+		backgroundColor: '#f9f9f9',
+		padding: 10
+	}
 });
